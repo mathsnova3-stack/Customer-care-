@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini WhatsApp AI Assistant</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #102f5e;
+      --primary-hover: #123b70;
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --radius: 12px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 256px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand-box {
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .brand-box h1 { font-size: 1.04rem; font-weight: 700; }
+    .brand-box p { font-size: 0.78rem; color: var(--muted); }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: var(--surface-2); }
+    .nav-btn.active { background: var(--primary); color: #ffffff; font-weight: 600; }
+
+    .main-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .pill.ok { color: var(--success); border-color: var(--success); }
+    .pill.off { color: var(--muted); }
+
+    .container {
+      padding: 18px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1.06rem; margin-bottom: 10px; }
+    .card h3 { font-size: 0.96rem; margin-bottom: 8px; }
+
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-val { font-size: 1.5rem; font-weight: 700; margin-top: 2px; }
+
+    .btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.danger { background: var(--danger); color: #ffffff; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .msg-ok {
+      background: rgba(21, 128, 61, 0.12);
+      color: var(--success);
+      border: 1px solid var(--success);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 0.86rem;
+      white-space: pre-wrap;
+    }
+    .msg-err {
+      background: rgba(185, 28, 28, 0.12);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 0.86rem;
+      white-space: pre-wrap;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+
+    .chat-grid { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+    .thread {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 280px;
+      max-height: 420px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .bubble { max-width: 80%; padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; white-space: pre-wrap; }
+    .bubble.in { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; }
+    .bubble.out { background: var(--primary); color: #ffffff; align-self: flex-end; }
+    .meta { font-size: 0.72rem; opacity: 0.75; margin-top: 4px; }
+
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+    }
+
+    .hidden { display: none !important; }
+    .menu-toggle { display: none; }
+
+    @media (max-width: 860px) {
+      .menu-toggle { display: inline-block; }
+      .sidebar {
+        position: fixed;
+        left: -266px;
+        top: 0;
+        z-index: 50;
+        transition: left 0.2s ease;
+      }
+      .sidebar.open { left: 0; }
+      .chat-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-box">
+        <h1>Gemini WhatsApp AI</h1>
+        <p>Bodo • English • हिन्दी • অসমীয়া</p>
+      </div>
+      <button class="nav-btn active" data-page="dashboard" onclick="goPage('dashboard')">Dashboard</button>
+      <button class="nav-btn" data-page="whatsapp" onclick="goPage('whatsapp')">WhatsApp Connection</button>
+      <button class="nav-btn" data-page="gemini" onclick="goPage('gemini')">Gemini AI Settings</button>
+      <button class="nav-btn" data-page="bodo" onclick="goPage('bodo')">Bodo Language Lab</button>
+      <button class="nav-btn" data-page="customers" onclick="goPage('customers')">Customer Management</button>
+      <button class="nav-btn" data-page="live-chat" onclick="goPage('live-chat')">Live Chat</button>
+      <button class="nav-btn" data-page="knowledge" onclick="goPage('knowledge')">Knowledge Base</button>
+      <button class="nav-btn" data-page="automation" onclick="goPage('automation')">Automation Rules</button>
+      <button class="nav-btn" data-page="analytics" onclick="goPage('analytics')">Analytics</button>
+      <button class="nav-btn" data-page="profile" onclick="goPage('profile')">Business Profile</button>
+      <button class="nav-btn" data-page="admin-settings" onclick="goPage('admin-settings')">Backend & Security</button>
+      <button class="nav-btn" data-page="help" onclick="goPage('help')">10-Step Setup Wizard</button>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="btn secondary menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">Menu</button>
+          <strong id="pageTitle">Dashboard</strong>
+        </div>
+        <div class="pills">
+          <span id="pillGemini" class="pill off">Gemini: Not Tested</span>
+          <span id="pillWa" class="pill off">WhatsApp: Needs Backend</span>
+          <span id="pillAuto" class="pill ok">Automation: ON</span>
+          <button class="btn secondary" onclick="toggleTheme()">Theme</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <section id="page-dashboard" class="page-panel">
+          <div class="grid-4" id="statsGrid"></div>
+          <div class="card">
+            <h2>Recent Conversations</h2>
+            <div id="recentConvsWrap"></div>
+          </div>
+        </section>
+
+        <section id="page-whatsapp" class="page-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Meta WhatsApp Cloud API Settings</h2>
+              <div class="field"><label>WhatsApp Phone Number ID</label><input id="waPhoneId" placeholder="Phone Number ID from Meta API Setup" /></div>
+              <div class="field"><label>WhatsApp Business Account ID (WABA ID)</label><input id="waWabaId" placeholder="WABA ID" /></div>
+              <div class="field"><label>Meta Access Token (send via backend API)</label><input id="waToken" type="password" placeholder="EAAG..." /></div>
+              <div class="field"><label>Webhook Verify Token</label><input id="waVerifyToken" placeholder="custom_verify_token" /></div>
+              <div class="field"><label>Webhook URL (HTTPS)</label><input id="waWebhookUrl" readonly value="https://your-backend-domain.com/api/webhook" /></div>
+              <div class="field">
+                <label>Graph API Version</label>
+                <select id="waApiVersion">
+                  <option value="v22.0">v22.0</option>
+                  <option value="v21.0">v21.0</option>
+                </select>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button class="btn" onclick="saveWaConfig()">Save Configuration</button>
+                <button class="btn secondary" onclick="verifyWaConfig()">Verify Connection</button>
+                <button class="btn danger" onclick="disconnectWa()">Disconnect WhatsApp</button>
+              </div>
+              <div id="waStatusBox"></div>
+            </div>
+
+            <div class="card">
+              <h2>Send Test Message (Requires Backend)</h2>
+              <div class="field"><label>Recipient Number (E.164 without +)</label><input id="waTestTo" placeholder="919864011051" /></div>
+              <div class="field"><label>Test Message</label><textarea id="waTestBody" rows="3">खुलुमबाय! Test message from Gemini WhatsApp AI Assistant.</textarea></div>
+              <button class="btn" onclick="sendWaTest()">Send Test Message</button>
+              <div id="waSendBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-gemini" class="page-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Google Gemini API Settings</h2>
+              <div class="field"><label>Gemini API Key (for live preview test)</label><input id="gemKey" type="password" placeholder="AIza..." /></div>
+              <div class="field">
+                <label>Model</label>
+                <select id="gemModel">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                </select>
+              </div>
+              <div class="field"><label>Temperature (0.0 - 2.0)</label><input id="gemTemp" type="number" step="0.1" min="0" max="2" value="0.4" /></div>
+              <div class="field"><label>Max Output Tokens</label><input id="gemMaxTokens" type="number" min="64" max="8192" value="1024" /></div>
+              <div class="field"><label>Custom System Instructions</label><textarea id="gemSysPrompt" rows="3">Always answer accurately from verified business knowledge.</textarea></div>
+              <div class="field"><label><input id="gemEnabled" type="checkbox" checked /> Enable Gemini AI</label></div>
+              <button class="btn" onclick="saveGeminiSettings()">Save Gemini Settings</button>
+              <div id="gemSaveBox"></div>
+            </div>
+
+            <div class="card">
+              <h2>Test Gemini Live</h2>
+              <div class="field"><label>Prompt</label><textarea id="gemTestPrompt" rows="3">खुलुमबाय, नों मा हेफाजाब होनो हागोन?</textarea></div>
+              <button class="btn" onclick="testGeminiLive()">Test Gemini</button>
+              <div id="gemTestBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-bodo" class="page-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Bodo (बड़ो / Boro) Language Settings</h2>
+              <div class="field">
+                <label>Bodo Script Mode</label>
+                <select id="bodoScriptMode">
+                  <option value="match_customer">Match Customer Script (Devanagari or Roman Bodo)</option>
+                  <option value="devanagari">Always Reply in Devanagari Script (बर' राव)</option>
+                  <option value="roman">Reply in Roman Bodo Script</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Bodo Greeting Message</label>
+                <textarea id="bodoGreeting" rows="3">खुलुमबाय! Gemini WhatsApp AI Assistant आव बरायबाय। आं नोंखौ मा हेफाजाब होनो हागोन?</textarea>
+              </div>
+              <button class="btn" onclick="saveBodoSettings()">Save Bodo Settings</button>
+              <div id="bodoSaveBox"></div>
+            </div>
+
+            <div class="card">
+              <h2>Bodo Testing & Translation</h2>
+              <div class="field">
+                <label>Text to Test or Translate</label>
+                <textarea id="bodoLabInput" rows="3" placeholder="खुलुमबाय, आंनि अनलाइनाया मा खालामदों?"></textarea>
+              </div>
+              <div class="field">
+                <label>Target Language</label>
+                <select id="bodoTargetLang">
+                  <option value="Bodo (Devanagari script)">Bodo (बड़ो Devanagari)</option>
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi (हिन्दी)</option>
+                  <option value="Assamese">Assamese (অসমীয়া)</option>
+                  <option value="Bengali">Bengali (বাংলা)</option>
+                  <option value="Nepali">Nepali (नेपाली)</option>
+                </select>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn" onclick="runBodoAiReply()">Test Bodo AI Reply</button>
+                <button class="btn secondary" onclick="runBodoTranslate()">Translate</button>
+              </div>
+              <div id="bodoLabOutput"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-customers" class="page-panel hidden">
+          <div class="card">
+            <h2>Customer Management</h2>
+            <div class="field" style="max-width:340px;">
+              <input id="custFilterInput" placeholder="Search customers..." oninput="renderCustomers()" />
+            </div>
+            <div id="customersTableWrap"></div>
+          </div>
+        </section>
+
+        <section id="page-live-chat" class="page-panel hidden">
+          <div class="card">
+            <h2>Live Chat & Human Handover</h2>
+            <div class="chat-grid">
+              <div id="convListBox"></div>
+              <div id="convDetailBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-knowledge" class="page-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Add Knowledge Entry</h2>
+              <div class="field">
+                <label>Category</label>
+                <select id="kbCat">
+                  <option value="product">Product</option>
+                  <option value="service">Service</option>
+                  <option value="faq">FAQ</option>
+                  <option value="policy">Policy</option>
+                  <option value="business_info">Business Info</option>
+                </select>
+              </div>
+              <div class="field"><label>Title</label><input id="kbTitle" placeholder="Exam Study Pack" /></div>
+              <div class="field"><label>Price (optional)</label><input id="kbPrice" placeholder="₹499" /></div>
+              <div class="field"><label>Details</label><textarea id="kbContent" rows="3" placeholder="Multilingual notes and practice tests..."></textarea></div>
+              <button class="btn" onclick="addKbItem()">Add Entry</button>
+            </div>
+            <div class="card">
+              <h2>Knowledge Base Entries</h2>
+              <div id="kbListWrap"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-automation" class="page-panel hidden">
+          <div class="card">
+            <h2>Automation Controls & Escalation Keywords</h2>
+            <div class="field"><label><input id="autoMasterSwitch" type="checkbox" checked onchange="toggleAutoMaster()" /> Enable Automatic Replies</label></div>
+            <div class="field"><label>Handover Keywords (comma-separated)</label><input id="handoverKwInput" value="human, agent, manager, refund, complaint, मानसिजों रायज्लायनो, एजेन्ट, हेफाजाब" /></div>
+            <button class="btn" onclick="saveHandoverKw()">Save Keywords</button>
+            <div id="autoSaveBox"></div>
+          </div>
+        </section>
+
+        <section id="page-analytics" class="page-panel hidden">
+          <div class="card">
+            <h2>Language & Message Breakdown</h2>
+            <div id="analyticsWrap"></div>
+          </div>
+        </section>
+
+        <section id="page-profile" class="page-panel hidden">
+          <div class="card">
+            <h2>Business Profile & AI Tone</h2>
+            <div class="grid-2">
+              <div class="field"><label>Business Name</label><input id="profName" value="IQ Training Centre & Support" /></div>
+              <div class="field">
+                <label>Reply Tone</label>
+                <select id="profTone">
+                  <option value="Friendly">Friendly</option>
+                  <option value="Professional">Professional</option>
+                  <option value="Simple">Simple</option>
+                  <option value="Formal">Formal</option>
+                </select>
+              </div>
+              <div class="field"><label>Business Hours</label><input id="profHours" value="Mon - Sat, 9:00 AM - 7:00 PM IST" /></div>
+              <div class="field"><label>Contact Info</label><input id="profContact" value="support@example.com" /></div>
+            </div>
+            <div class="field"><label>Business Description & Support Guidelines</label><textarea id="profDesc" rows="3">Customer support for courses, digital tools, and order queries in Bodo, English, Hindi, and Assamese.</textarea></div>
+            <button class="btn" onclick="saveProfile()">Save Profile</button>
+            <div id="profSaveBox"></div>
+          </div>
+        </section>
+
+        <section id="page-admin-settings" class="page-panel hidden">
+          <div class="card">
+            <h2>Backend Server URL & Security</h2>
+            <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+              For real WhatsApp Cloud API webhooks, signature verification, and database persistence, deploy the Node.js backend + PostgreSQL and set its URL below.
+            </p>
+            <div class="field"><label>Backend Base URL (optional)</label><input id="backendBaseUrl" placeholder="https://your-backend.onrender.com" /></div>
+            <div class="field"><label>Admin Bearer Token (optional)</label><input id="backendToken" type="password" placeholder="JWT token from /api/auth/login" /></div>
+            <button class="btn" onclick="saveBackendEndpoint()">Save Backend Endpoint</button>
+            <div id="backendSaveBox" style="margin-top:12px;"></div>
+            <div style="margin-top:14px;">
+              <h3>Express Webhook & Gemini Reference</h3>
+              <pre id="backendSnippet"></pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-help" class="page-panel hidden">
+          <div class="card">
+            <h2>10-Step Setup Wizard</h2>
+            <ol style="padding-left:20px; display:flex; flex-direction:column; gap:8px;">
+              <li><strong>Step 1:</strong> Create admin account in your backend database.</li>
+              <li><strong>Step 2:</strong> Enter your Google Gemini API key in <em>Gemini AI Settings</em>.</li>
+              <li><strong>Step 3:</strong> Click <em>Test Gemini</em> to verify live AI responses.</li>
+              <li><strong>Step 4:</strong> Configure Meta WhatsApp Phone Number ID, WABA ID, Access Token, and Verify Token.</li>
+              <li><strong>Step 5:</strong> Verify WhatsApp connection via your backend API.</li>
+              <li><strong>Step 6:</strong> Deploy the Node.js + Express backend with HTTPS.</li>
+              <li><strong>Step 7:</strong> Register <code>https://&lt;your-backend&gt;/api/webhook</code> in Meta Developer Portal.</li>
+              <li><strong>Step 8:</strong> Subscribe to the <code>messages</code> webhook event.</li>
+              <li><strong>Step 9:</strong> Send a WhatsApp message from a test phone.</li>
+              <li><strong>Step 10:</strong> Confirm automatic reply in the customer&apos;s language (Bodo, English, Hindi, or Assamese).</li>
+            </ol>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      theme: "light",
+      backendUrl: "",
+      adminToken: "",
+      automationEnabled: true,
+      gemini: {
+        apiKey: "",
+        model: "gemini-2.5-flash",
+        temperature: 0.4,
+        maxOutputTokens: 1024,
+        systemInstruction: "Always answer accurately from verified business knowledge.",
+        enabled: true,
+        testedOk: false
+      },
+      whatsapp: {
+        phoneNumberId: "",
+        wabaId: "",
+        verifyToken: "",
+        apiVersion: "v22.0",
+        connected: false
+      },
+      bodo: {
+        scriptMode: "match_customer",
+        greeting: "खुलुमबाय! Gemini WhatsApp AI Assistant आव बरायबाय। आं नोंखौ मा हेफाजाब होनो हागोन?"
+      },
+      profile: {
+        businessName: "IQ Training Centre & Support",
+        tone: "Friendly",
+        hours: "Mon - Sat, 9:00 AM - 7:00 PM IST",
+        contact: "support@example.com",
+        description: "Customer support for courses, digital tools, and order queries in Bodo, English, Hindi, and Assamese."
+      },
+      handoverKeywords: ["human", "agent", "manager", "refund", "complaint", "मानसिजों रायज्लायनो", "एजेन्ट", "हेफाजाब"],
+      knowledge: [
+        { id: "KB-1", category: "product", title: "Multilingual Exam & Study Pack", price: "₹499", content: "Study notes and practice sets in Bodo (बड़ो), Assamese, Hindi, and English." },
+        { id: "KB-2", category: "service", title: "WhatsApp AI Setup", price: "₹2,999", content: "Webhook setup and automated multilingual support." }
+      ],
+      customers: [
+        { id: "C-1", name: "Gwjwn Brahma", phone: "919864011051", language: "Bodo (बड़ो)", aiPaused: false, blocked: false }
+      ],
+      conversations: [
+        {
+          id: "CONV-1",
+          customerId: "C-1",
+          customerName: "Gwjwn Brahma",
+          phone: "919864011051",
+          language: "Bodo",
+          humanTakeover: false,
+          unread: 0,
+          messages: [
+            { sender: "customer", text: "खुलुमबाय, Multilingual Exam & Study Pack नि दाम बिसिथां?", time: "10:15 AM" },
+            { sender: "ai", text: "खुलुमबाय Gwjwn! Multilingual Exam & Study Pack नि दामआ ₹499। नोंखौ माबा गुबुन हेफाजाब नांगोन नामा?", time: "10:15 AM" }
+          ]
+        }
+      ],
+      selectedConvId: "CONV-1"
+    };
+
+    document.getElementById("backendSnippet").textContent = `import express from "express";
+import { GoogleGenAI } from "@google/genai";
+
+const app = express();
+app.use(express.json());
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+app.get("/api/webhook", (req, res) => {
+  if (req.query["hub.mode"] === "subscribe" && req.query["hub.verify_token"] === process.env.WEBHOOK_VERIFY_TOKEN) {
+    return res.status(200).send(req.query["hub.challenge"]);
+  }
+  return res.sendStatus(403);
+});
+
+app.post("/api/webhook", async (req, res) => {
+  res.sendStatus(200);
+  // Validate signature, store inbound message in DB, generate Gemini reply, send via WhatsApp Graph API
+});
+
+app.listen(process.env.PORT || 4000);`;
+
+    function toggleTheme() {
+      state.theme = state.theme === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", state.theme);
+    }
+
+    function goPage(key) {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === key));
+      document.querySelectorAll(".page-panel").forEach((p) => p.classList.toggle("hidden", p.id !== "page-" + key));
+      const activeBtn = document.querySelector(`.nav-btn[data-page="${key}"]`);
+      document.getElementById("pageTitle").textContent = activeBtn ? activeBtn.textContent : key;
+      document.getElementById("sidebar").classList.remove("open");
+      renderAll();
+    }
+
+    function updateTopPills() {
+      const pGem = document.getElementById("pillGemini");
+      pGem.textContent = state.gemini.testedOk ? "Gemini: Connected" : "Gemini: Not Tested";
+      pGem.className = "pill " + (state.gemini.testedOk ? "ok" : "off");
+
+      const pWa = document.getElementById("pillWa");
+      pWa.textContent = state.whatsapp.connected ? "WhatsApp: Connected" : "WhatsApp: Needs Backend";
+      pWa.className = "pill " + (state.whatsapp.connected ? "ok" : "off");
+
+      const pAuto = document.getElementById("pillAuto");
+      pAuto.textContent = "Automation: " + (state.automationEnabled ? "ON" : "OFF");
+      pAuto.className = "pill " + (state.automationEnabled ? "ok" : "off");
+    }
+
+    function renderDashboard() {
+      const totalInbound = state.conversations.reduce((s, c) => s + c.messages.filter((m) => m.sender === "customer").length, 0);
+      const totalAi = state.conversations.reduce((s, c) => s + c.messages.filter((m) => m.sender === "ai").length, 0);
+      const totalManual = state.conversations.reduce((s, c) => s + c.messages.filter((m) => m.sender === "agent").length, 0);
+      const activeConvs = state.conversations.length;
+
+      document.getElementById("statsGrid").innerHTML = `
+        <div class="card"><div class="stat-label">Total Customers</div><div class="stat-val">${state.customers.length}</div></div>
+        <div class="card"><div class="stat-label">Incoming Messages</div><div class="stat-val">${totalInbound}</div></div>
+        <div class="card"><div class="stat-label">AI Replies</div><div class="stat-val">${totalAi}</div></div>
+        <div class="card"><div class="stat-label">Manual Replies</div><div class="stat-val">${totalManual}</div></div>
+        <div class="card"><div class="stat-label">Active Conversations</div><div class="stat-val">${activeConvs}</div></div>
+      `;
+
+      document.getElementById("recentConvsWrap").innerHTML = `
+        <table>
+          <thead><tr><th>Customer</th><th>Phone</th><th>Language</th><th>Status</th><th>Last Message</th></tr></thead>
+          <tbody>
+            ${state.conversations.map((c) => {
+              const last = c.messages[c.messages.length - 1];
+              return `<tr>
+                <td>${c.customerName}</td>
+                <td>${c.phone}</td>
+                <td>${c.language}</td>
+                <td>${c.humanTakeover ? "Human Handover" : "AI Active"}</td>
+                <td>${last ? last.text : ""}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function saveWaConfig() {
+      state.whatsapp.phoneNumberId = document.getElementById("waPhoneId").value.trim();
+      state.whatsapp.wabaId = document.getElementById("waWabaId").value.trim();
+      state.whatsapp.verifyToken = document.getElementById("waVerifyToken").value.trim();
+      state.whatsapp.apiVersion = document.getElementById("waApiVersion").value;
+      document.getElementById("waStatusBox").innerHTML = `<div class="msg-ok">Configuration saved in session. Connect a backend server URL in Backend & Security to verify with Meta Graph API.</div>`;
+      updateTopPills();
+    }
+
+    async function verifyWaConfig() {
+      if (!state.backendUrl) {
+        document.getElementById("waStatusBox").innerHTML = `<div class="msg-err">Not connected: Configure a deployed backend URL in Backend & Security so WhatsApp credentials and Graph API calls stay server-side.</div>`;
+        return;
+      }
+      try {
+        const r = await fetch(`${state.backendUrl}/api/whatsapp/verify`, {
+          method: "POST",
+          headers: state.adminToken ? { Authorization: `Bearer ${state.adminToken}` } : {}
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Verification failed");
+        state.whatsapp.connected = true;
+        document.getElementById("waStatusBox").innerHTML = `<div class="msg-ok">Verified with Meta WhatsApp Cloud API.</div>`;
+      } catch (e) {
+        state.whatsapp.connected = false;
+        document.getElementById("waStatusBox").innerHTML = `<div class="msg-err">Verification error: ${e.message}</div>`;
+      }
+      updateTopPills();
+    }
+
+    function disconnectWa() {
+      state.whatsapp.connected = false;
+      document.getElementById("waStatusBox").innerHTML = `<div class="msg-ok">WhatsApp connection state reset.</div>`;
+      updateTopPills();
+    }
+
+    async function sendWaTest() {
+      const to = document.getElementById("waTestTo").value.trim();
+      const message = document.getElementById("waTestBody").value.trim();
+      if (!state.backendUrl) {
+        document.getElementById("waSendBox").innerHTML = `<div class="msg-err">Cannot send WhatsApp message without a connected backend server.</div>`;
+        return;
+      }
+      try {
+        const r = await fetch(`${state.backendUrl}/api/whatsapp/test-send`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(state.adminToken ? { Authorization: `Bearer ${state.adminToken}` } : {})
+          },
+          body: JSON.stringify({ to, message })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Send failed");
+        document.getElementById("waSendBox").innerHTML = `<div class="msg-ok">Sent via WhatsApp Cloud API.</div>`;
+      } catch (e) {
+        document.getElementById("waSendBox").innerHTML = `<div class="msg-err">Error: ${e.message}</div>`;
+      }
+    }
+
+    function saveGeminiSettings() {
+      state.gemini.apiKey = document.getElementById("gemKey").value.trim();
+      state.gemini.model = document.getElementById("gemModel").value;
+      state.gemini.temperature = Number(document.getElementById("gemTemp").value || 0.4);
+      state.gemini.maxOutputTokens = Number(document.getElementById("gemMaxTokens").value || 1024);
+      state.gemini.systemInstruction = document.getElementById("gemSysPrompt").value;
+      state.gemini.enabled = document.getElementById("gemEnabled").checked;
+      document.getElementById("gemSaveBox").innerHTML = `<div class="msg-ok">Gemini settings updated.</div>`;
+      updateTopPills();
+    }
+
+    async function callGemini(promptText) {
+      const key = document.getElementById("gemKey").value.trim() || state.gemini.apiKey;
+      const model = document.getElementById("gemModel").value || state.gemini.model;
+      const sys = `Business: ${state.profile.businessName}. Tone: ${state.profile.tone}. Hours: ${state.profile.hours}.
+Knowledge Base: ${JSON.stringify(state.knowledge)}
+Bodo Mode: ${state.bodo.scriptMode}.
+Detect the user's language and reply in the SAME language. If Bodo (बड़ो / Boro), reply in Bodo without replacing it with Assamese or Bengali. ${state.gemini.systemInstruction}`;
+
+      if (!key) {
+        throw new Error("Enter a Gemini API key in Gemini AI Settings first.");
+      }
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: sys }] },
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature: Number(document.getElementById("gemTemp").value || 0.4),
+              maxOutputTokens: Number(document.getElementById("gemMaxTokens").value || 1024)
+            }
+          })
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Gemini API request failed");
+      state.gemini.testedOk = true;
+      updateTopPills();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned.";
+    }
+
+    async function testGeminiLive() {
+      const prompt = document.getElementById("gemTestPrompt").value.trim();
+      const box = document.getElementById("gemTestBox");
+      box.innerHTML = `<div class="msg-ok">Calling Gemini API...</div>`;
+      try {
+        const reply = await callGemini(prompt);
+        box.innerHTML = `<div class="msg-ok">${reply}</div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="msg-err">${e.message}</div>`;
+      }
+    }
+
+    function saveBodoSettings() {
+      state.bodo.scriptMode = document.getElementById("bodoScriptMode").value;
+      state.bodo.greeting = document.getElementById("bodoGreeting").value;
+      document.getElementById("bodoSaveBox").innerHTML = `<div class="msg-ok">Bodo settings saved.</div>`;
+    }
+
+    async function runBodoAiReply() {
+      const txt = document.getElementById("bodoLabInput").value.trim();
+      const out = document.getElementById("bodoLabOutput");
+      out.innerHTML = `<div class="msg-ok">Generating Bodo AI reply...</div>`;
+      try {
+        const reply = await callGemini(txt || state.bodo.greeting);
+        out.innerHTML = `<div class="msg-ok">${reply}</div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="msg-err">${e.message}</div>`;
+      }
+    }
+
+    async function runBodoTranslate() {
+      const txt = document.getElementById("bodoLabInput").value.trim();
+      const target = document.getElementById("bodoTargetLang").value;
+      const out = document.getElementById("bodoLabOutput");
+      if (!txt) {
+        out.innerHTML = `<div class="msg-err">Enter text to translate.</div>`;
+        return;
+      }
+      out.innerHTML = `<div class="msg-ok">Translating...</div>`;
+      try {
+        const translated = await callGemini(`Translate accurately to ${target}. Return ONLY the translated text:\n\n${txt}`);
+        out.innerHTML = `<div class="msg-ok">${translated}</div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="msg-err">${e.message}</div>`;
+      }
+    }
+
+    function renderCustomers() {
+      const q = (document.getElementById("custFilterInput")?.value || "").toLowerCase();
+      const list = state.customers.filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+      document.getElementById("customersTableWrap").innerHTML = `
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th>Language</th><th>AI Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${list.map((c) => `
+              <tr>
+                <td>${c.name}</td>
+                <td>${c.phone}</td>
+                <td>${c.language}</td>
+                <td>${c.aiPaused ? "Paused" : "Active"}</td>
+                <td><button class="btn secondary" onclick="toggleCustAi('${c.id}')">${c.aiPaused ? "Resume AI" : "Pause AI"}</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function toggleCustAi(id) {
+      const c = state.customers.find((x) => x.id === id);
+      if (c) c.aiPaused = !c.aiPaused;
+      renderCustomers();
+    }
+
+    function renderLiveChat() {
+      document.getElementById("convListBox").innerHTML = state.conversations.map((c) => `
+        <div onclick="state.selectedConvId='${c.id}'; renderLiveChat();" style="padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; cursor:pointer; background:${c.id === state.selectedConvId ? "var(--surface-2)" : "transparent"}">
+          <strong>${c.customerName}</strong>
+          <div class="meta">${c.phone} • ${c.humanTakeover ? "Human Handover" : "AI Active"}</div>
+        </div>
+      `).join("");
+
+      const conv = state.conversations.find((c) => c.id === state.selectedConvId) || state.conversations[0];
+      if (!conv) return;
+
+      document.getElementById("convDetailBox").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <div><strong>${conv.customerName}</strong> (${conv.phone})</div>
+          <button class="btn secondary" onclick="toggleHandover('${conv.id}')">${conv.humanTakeover ? "Resume AI" : "Human Takeover"}</button>
+        </div>
+        <div class="thread">
+          ${conv.messages.map((m) => `
+            <div class="bubble ${m.sender === "customer" ? "in" : "out"}">
+              <div>${m.text}</div>
+              <div class="meta">${m.sender.toUpperCase()} • ${m.time}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input id="liveReplyInput" placeholder="Send reply (activates human takeover)..." />
+          <button class="btn" onclick="sendLiveReply('${conv.id}')">Send</button>
+        </div>
+      `;
+    }
+
+    function toggleHandover(convId) {
+      const conv = state.conversations.find((c) => c.id === convId);
+      if (conv) conv.humanTakeover = !conv.humanTakeover;
+      renderLiveChat();
+    }
+
+    function sendLiveReply(convId) {
+      const inp = document.getElementById("liveReplyInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      const conv = state.conversations.find((c) => c.id === convId);
+      if (!conv) return;
+      conv.humanTakeover = true;
+      conv.messages.push({ sender: "agent", text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+      inp.value = "";
+      renderLiveChat();
+    }
+
+    function addKbItem() {
+      const title = document.getElementById("kbTitle").value.trim();
+      const content = document.getElementById("kbContent").value.trim();
+      if (!title || !content) return;
+      state.knowledge.unshift({
+        id: "KB-" + Date.now(),
+        category: document.getElementById("kbCat").value,
+        title,
+        price: document.getElementById("kbPrice").value.trim(),
+        content
+      });
+      document.getElementById("kbTitle").value = "";
+      document.getElementById("kbPrice").value = "";
+      document.getElementById("kbContent").value = "";
+      renderKb();
+    }
+
+    function renderKb() {
+      document.getElementById("kbListWrap").innerHTML = state.knowledge.map((k) => `
+        <div style="border-bottom:1px solid var(--border); padding:10px 0;">
+          <strong>[${k.category}] ${k.title} ${k.price ? "• " + k.price : ""}</strong>
+          <p style="font-size:0.85rem; color:var(--muted); margin-top:4px;">${k.content}</p>
+        </div>
+      `).join("");
+    }
+
+    function toggleAutoMaster() {
+      state.automationEnabled = document.getElementById("autoMasterSwitch").checked;
+      updateTopPills();
+    }
+
+    function saveHandoverKw() {
+      state.handoverKeywords = document.getElementById("handoverKwInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+      document.getElementById("autoSaveBox").innerHTML = `<div class="msg-ok">Escalation keywords saved.</div>`;
+    }
+
+    function saveProfile() {
+      state.profile.businessName = document.getElementById("profName").value.trim();
+      state.profile.tone = document.getElementById("profTone").value;
+      state.profile.hours = document.getElementById("profHours").value.trim();
+      state.profile.contact = document.getElementById("profContact").value.trim();
+      state.profile.description = document.getElementById("profDesc").value.trim();
+      document.getElementById("profSaveBox").innerHTML = `<div class="msg-ok">Business profile saved.</div>`;
+    }
+
+    function saveBackendEndpoint() {
+      state.backendUrl = document.getElementById("backendBaseUrl").value.trim().replace(/\/+$/, "");
+      state.adminToken = document.getElementById("backendToken").value.trim();
+      if (state.backendUrl) {
+        document.getElementById("waWebhookUrl").value = `${state.backendUrl}/api/webhook`;
+      }
+      document.getElementById("backendSaveBox").innerHTML = `<div class="msg-ok">Backend endpoint updated.</div>`;
+    }
+
+    function renderAnalytics() {
+      document.getElementById("analyticsWrap").innerHTML = `
+        <table>
+          <thead><tr><th>Conversation</th><th>Language</th><th>Messages</th></tr></thead>
+          <tbody>
+            ${state.conversations.map((c) => `<tr><td>${c.customerName}</td><td>${c.language}</td><td>${c.messages.length}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderAll() {
+      updateTopPills();
+      renderDashboard();
+      renderCustomers();
+      renderLiveChat();
+      renderKb();
+      renderAnalytics();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
